@@ -1,0 +1,24 @@
+{
+  "name": "browser-agent",
+  "version": "1.0.0",
+  "description": "Autonomous AI browser agent: Claude + Playwright with native tool use and prompt caching",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "task": "tsx src/test-run.ts",
+    "build": "tsc"
+  },
+  "keywords": ["ai-agent", "browser-automation", "playwright", "claude", "anthropic"],
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.88.0",
+    "dotenv": "^16.4.5",
+    "playwright": "^1.59.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  }
+}
