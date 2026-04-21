@@ -2,7 +2,7 @@
 
 An autonomous AI browser agent. You describe a task in plain English, the agent drives a real Chromium browser to complete it — clicking, typing, scrolling, reading the page, taking screenshots, and asking you for clarification when needed.
 
-Built with **Claude (Anthropic) + Playwright + TypeScript**. Uses the native Anthropic tool-use API with prompt caching for fast, cheap multi-step reasoning.
+Built with **Claude (Anthropic) + Playwright + TypeScript**. Uses the native Anthropic tool-use API with prompt caching for fast, cheap multi-step reasoning. Falls back to the `claude` CLI if you prefer to run against a Claude Code subscription instead of the API.
 
 ## What it can do
 
@@ -32,10 +32,11 @@ Built with **Claude (Anthropic) + Playwright + TypeScript**. Uses the native Ant
 
 ### Design choices worth noting
 
-- **Native tool-use, no JSON-in-prompt parsing.** The model returns structured `tool_use` blocks; no regex rescue, no invalid-JSON retries.
-- **Prompt caching on system + tools** — system instructions and the 17-tool schema are ~3k tokens; caching them cuts per-step cost by ~90%.
+- **Two LLM modes.** Default is **SDK mode** (native `tool_use`, prompt caching, image-block screenshots). Set `USE_CLAUDE_CLI=true` to switch to **CLI mode**, which shells out to the `claude` binary and falls back to JSON-in-prompt parsing — useful if you want to run on a Claude Code subscription without an API key.
+- **Native tool-use, no JSON-in-prompt parsing.** In SDK mode the model returns structured `tool_use` blocks; no regex rescue, no invalid-JSON retries.
+- **Prompt caching on system + tools** (SDK mode) — system instructions and the 17-tool schema are ~3k tokens; caching them cuts per-step cost by ~90%.
 - **Auto-refresh after page changes.** After navigate/click/type, the fresh page state is appended to the tool's `tool_result` — the model always sees the current view without calling `read_page` manually.
-- **Vision when useful.** The `screenshot` tool returns a real image block to Claude; good for maps, canvases, visual layouts where the DOM snapshot isn't enough.
+- **Vision when useful.** The `screenshot` tool returns a real image block to Claude in SDK mode; good for maps, canvases, visual layouts where the DOM snapshot isn't enough. In CLI mode screenshots are still captured but the model only sees a textual confirmation.
 - **Safety over autonomy.** System prompt instructs the agent to `ask_user` before irreversible actions (payments, deletions, sending messages, account edits).
 
 ## Setup
@@ -72,13 +73,21 @@ npm run task -- "your task here"
 
 ## Alternate backends
 
-The agent speaks the Anthropic API but can route to any Anthropic-compatible endpoint. Example — free-tier GLM via z.ai:
+**SDK mode, alternate endpoint.** The agent speaks the Anthropic API but can route to any Anthropic-compatible endpoint. Example — free-tier GLM via z.ai:
 
 ```dotenv
 ANTHROPIC_AUTH_TOKEN=<your-z.ai-token>
 ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
 AI_MODEL=glm-4.6
 ```
+
+**CLI mode.** If you already run the `claude` CLI (e.g. you have a Claude Code subscription), skip API keys entirely:
+
+```dotenv
+USE_CLAUDE_CLI=true
+```
+
+In this mode the agent shells out to `claude -p PROMPT` and parses a JSON action from the response. No prompt caching, no vision feedback on screenshots.
 
 ## Environment variables
 
@@ -87,6 +96,7 @@ AI_MODEL=glm-4.6
 | `ANTHROPIC_API_KEY` | Native Anthropic API key (primary path) |
 | `ANTHROPIC_AUTH_TOKEN` | Bearer token for an alternate Anthropic-compatible endpoint |
 | `ANTHROPIC_BASE_URL` | Override the API base URL (e.g. z.ai) |
+| `USE_CLAUDE_CLI` | `true` to run in CLI mode via the `claude` binary |
 | `AI_MODEL` | Model name; default `claude-sonnet-4-5` |
 | `HEADLESS` | Set to `true` to hide the browser window |
 

@@ -1,12 +1,13 @@
 import "dotenv/config";
 import * as readline from "readline";
 import { BrowserManager } from "./browser";
-import { Agent } from "./agent";
+import { Agent, detectMode } from "./agent";
 
-function assertCredentials() {
+function assertCredentials(mode: "sdk" | "cli") {
+  if (mode === "cli") return; // claude CLI handles its own auth
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     console.error(
-      "No credentials found. Set ANTHROPIC_API_KEY in .env, or ANTHROPIC_AUTH_TOKEN + ANTHROPIC_BASE_URL for an alternate backend. See .env.example.",
+      "No credentials found. Set ANTHROPIC_API_KEY in .env, or ANTHROPIC_AUTH_TOKEN + ANTHROPIC_BASE_URL for an alternate backend, or set USE_CLAUDE_CLI=true to use the `claude` CLI. See .env.example.",
     );
     process.exit(1);
   }
@@ -19,11 +20,12 @@ function prompt(question: string): Promise<string> {
 }
 
 async function main() {
-  assertCredentials();
+  const mode = detectMode();
+  assertCredentials(mode);
 
   console.log("╔══════════════════════════════════════════╗");
   console.log("║   AI Browser Agent                       ║");
-  console.log("║   Claude + Playwright, native tool use   ║");
+  console.log(`║   Mode: ${mode === "sdk" ? "SDK (native tool use + cache)  " : "CLI (claude binary, JSON actions)"} ║`);
   console.log("╚══════════════════════════════════════════╝\n");
 
   console.log("Launching browser...");

@@ -1,13 +1,14 @@
 import "dotenv/config";
 import { BrowserManager } from "./browser";
-import { Agent } from "./agent";
+import { Agent, detectMode } from "./agent";
 
 const TASK =
   process.argv[2] ||
   "Open hh.ru and find junior frontend developer vacancies in Moscow. Report the titles of the first 3 results.";
 
 async function main() {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  const mode = detectMode();
+  if (mode === "sdk" && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     console.error("No credentials. See .env.example.");
     process.exit(1);
   }
